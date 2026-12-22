@@ -1,0 +1,7 @@
+include LICENSE README.md
+include src/pygendiscal/*.pyx src/pygendiscal/*.c src/pygendiscal/*.h src/pygendiscal/*.pyi
+exclude src/pygendiscal/_gendiscal.c
+recursive-include vendor/GenDisCal/src *.c
+recursive-include vendor/GenDisCal/include *.h
+include vendor/GenDisCal/LICENSE vendor/GenDisCal/README.md vendor/GenDisCal/GenDisCal.c
+recursive-include tests *.py *.gz *.md

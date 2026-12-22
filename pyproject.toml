@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77", "cython>=3.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygendiscal"
+description = "Python bindings to GenDisCal, a k-mer based genome distance calculator (PaSiT, TETRA, approxANI)."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE", "vendor/GenDisCal/LICENSE"]
+authors = [{ name = "Thomas Roder" }]
+keywords = ["bioinformatics", "genomics", "genome", "distance", "k-mer", "PaSiT"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: C",
+    "Programming Language :: Cython",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/MrTomRod/pygendiscal"
+Issues = "https://github.com/MrTomRod/pygendiscal/issues"
+GenDisCal = "https://github.com/LM-UGent/GenDisCal"
+
+[project.optional-dependencies]
+test = ["pytest", "numpy"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = ["pygendiscal"]
+
+[tool.setuptools.package-data]
+pygendiscal = ["py.typed", "*.pyi"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pygendiscal.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.exclude-package-data]
+pygendiscal = ["*.c", "*.h", "*.pyx"]
