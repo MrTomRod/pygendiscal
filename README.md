@@ -27,8 +27,8 @@ pygendiscal needs Python 3.14 or later.
 $ pip install pygendiscal
 ```
 
-Wheels are provided for Linux (x86-64 and aarch64). On other platforms pip
-builds the package from source, which needs a C compiler. To build from a
+Wheels are provided for Linux (x86-64 and aarch64) and macOS (Apple Silicon).
+On other platforms pip builds the package from source, which needs a C compiler. To build from a
 checkout, note that the GenDisCal sources come as a git submodule:
 
 ```console

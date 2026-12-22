@@ -1,11 +1,18 @@
 name: Release
 
 # Builds the source distribution and the wheels. They are published to PyPI
-# when the workflow runs for a version tag (v1.2.3); a manual run only builds.
+# when the workflow runs for a version tag (v1.2.3). A manual run only builds,
+# unless asked to publish: that adds files missing from the current version,
+# for instance the wheel of a platform whose runner was not available.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the files PyPI does not have yet for this version
+        type: boolean
+        default: false
 
 jobs:
   sdist:
@@ -39,9 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux x86-64 and Linux aarch64. Elsewhere pip builds from the source
-        # distribution; add macos-latest here for macOS arm64 wheels.
-        os: [ubuntu-latest, ubuntu-24.04-arm]
+        # Linux x86-64, Linux aarch64, macOS arm64
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,7 +59,10 @@ jobs:
           path: wheelhouse/*.whl
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # macOS runners are scarce: if that job was cancelled for lack of one,
+    # publish the rest and add its wheel with a manual run later. Never
+    # publish when a build or its tests failed.
+    if: ${{ !cancelled() && needs.sdist.result == 'success' && needs.wheels.result != 'failure' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
     needs: [sdist, wheels]
     runs-on: ubuntu-latest
     environment: pypi
@@ -65,3 +74,6 @@ jobs:
           path: dist
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          # files of a version cannot be replaced, only added
+          skip-existing: true
