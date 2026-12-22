@@ -3,7 +3,6 @@
 
 cimport cython
 from cpython.buffer cimport PyBUF_FORMAT, PyBUF_WRITABLE
-from cpython.bytes cimport PyBytes_AS_STRING, PyBytes_GET_SIZE
 from libc.stdlib cimport calloc, free, malloc
 
 import gzip
@@ -437,8 +436,10 @@ cdef class Signature:
             if seqs is NULL or lens is NULL:
                 raise MemoryError()
             for i in range(n):
-                seqs[i] = PyBytes_AS_STRING(held[i])
-                lens[i] = <size_t> PyBytes_GET_SIZE(held[i])
+                # borrowed from the bytes objects, which `held` keeps alive
+                item = <bytes> held[i]
+                seqs[i] = <const char*> item
+                lens[i] = <size_t> len(item)
             with nogil:
                 sig = pgd_from_sequences(
                     seqs, lens, n, min_length, single_strand, code, klen,
@@ -525,7 +526,7 @@ cdef class Signature:
             raise ValueError("the signature data does not have the announced size")
         if cname is not None:
             cname_ptr = cname
-        sig = pgd_from_raw(signame, sigtype, siglen, PyBytes_AS_STRING(data), len(data), cname_ptr)
+        sig = pgd_from_raw(signame, sigtype, siglen, <const char*> data, len(data), cname_ptr)
         if sig is NULL:
             raise MemoryError("could not allocate the signature")
         return Signature._wrap(sig)

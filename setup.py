@@ -30,9 +30,14 @@ else:
     # in code this module does not call.
     compile_args, libraries = ["-O3", "-w"], ["m"]
 
+# Build against the stable ABI, so that one wheel serves Python 3.14 and later.
+LIMITED_API = 0x030E0000
+
 extension = Extension(
     "pygendiscal._gendiscal",
     sources=sources,
+    define_macros=[("Py_LIMITED_API", LIMITED_API)],
+    py_limited_api=True,
     include_dirs=[
         os.path.join("src", "pygendiscal"),
         os.path.join(VENDOR, "include"),
@@ -42,4 +47,7 @@ extension = Extension(
     extra_compile_args=compile_args,
 )
 
-setup(ext_modules=cythonize([extension], language_level=3))
+setup(
+    ext_modules=cythonize([extension], language_level=3),
+    options={"bdist_wheel": {"py_limited_api": "cp314"}},
+)
