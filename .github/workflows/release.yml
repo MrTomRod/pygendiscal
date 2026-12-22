@@ -39,8 +39,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux x86-64, Linux aarch64, macOS arm64
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        # Linux x86-64 and Linux aarch64. Elsewhere pip builds from the source
+        # distribution; add macos-latest here for macOS arm64 wheels.
+        os: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v7
         with:

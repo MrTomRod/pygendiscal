@@ -21,8 +21,15 @@ It is built from GenDisCal v1.3.1 plus a handful of bug fixes (see
 
 ## Installing
 
-pygendiscal needs Python 3.14 or later. Building needs a C compiler; the
-GenDisCal sources come as a git submodule.
+pygendiscal needs Python 3.14 or later.
+
+```console
+$ pip install pygendiscal
+```
+
+Wheels are provided for Linux (x86-64 and aarch64). On other platforms pip
+builds the package from source, which needs a C compiler. To build from a
+checkout, note that the GenDisCal sources come as a git submodule:
 
 ```console
 $ git clone --recurse-submodules https://github.com/MrTomRod/pygendiscal
