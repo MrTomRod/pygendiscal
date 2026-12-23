@@ -194,6 +194,10 @@ int pgd_check(int method, const genosig_t* a, const genosig_t* b) {
     if (a->sigtype != _SIGTYPE_DBL) return PGD_ERR_METHOD;
     if (method == PGD_METHOD_PASITL && a->signame != _SIGNAME_KARLINL) return PGD_ERR_METHOD;
     if (a->siglen != b->siglen) return PGD_ERR_LENGTH;
+    /* a correlation needs values that vary: for a single value (GC) the
+       result is 0/0, or whatever rounding makes of it */
+    if ((method == PGD_METHOD_PEARSON || method == PGD_METHOD_SPEARMAN) && a->siglen < 2)
+        return PGD_ERR_METHOD;
     return PGD_OK;
 }
 

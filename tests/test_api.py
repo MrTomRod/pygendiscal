@@ -442,26 +442,38 @@ def test_stored_signature_with_infinite_values():
         pygendiscal.distance(karl, stored(karl, values, "x"), preset="PaSiT4")
 
 
-def test_undefined_result_of_defined_signatures():
-    """A correlation needs values that vary: GenDisCal computes 0/0."""
+def test_correlation_needs_more_than_one_value():
+    """GenDisCal computes 0/0 for these, which is NaN or, depending on how
+    the processor rounds, a number."""
     low = Signature.from_sequences("ACGT" * 1000 + "AAAAAAAA", basis="GC", name="low")
     high = Signature.from_sequences("ACGT" * 1000 + "GGGGGGGG", basis="GC", name="high")
     assert pygendiscal.distance(low, high, method="manhattan") > 0
     for method in ("corr", "rankcorr"):
-        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
-            pygendiscal.distance(low, high, method=method)
-        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
-            pygendiscal.similarity(low, high, method=method)
-        with pytest.raises(ValueError, match="is undefined"):
-            pygendiscal.pairwise([low, high, low], method=method)
-        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
-            pygendiscal.pairwise([low, high, low], method=method, condensed=True)
-        with pytest.raises(ValueError, match="result for 'high' and 'low' is undefined"):
-            pygendiscal.pairwise([low], [high], method=method)
-        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
-            pygendiscal.distance_pairs([(low, low), (low, high)], method=method)
-    # one k-mer each on a single strand: the length-aware threshold is zero
+        for call in (
+            lambda: pygendiscal.distance(low, high, method=method),
+            lambda: pygendiscal.similarity(low, high, method=method),
+            lambda: pygendiscal.pairwise([low, high, low], method=method, condensed=True),
+            lambda: pygendiscal.pairwise([low], [high], method=method),
+            lambda: pygendiscal.distance_pairs([(low, low), (low, high)], method=method),
+        ):
+            with pytest.raises(ValueError, match="this method cannot compare signatures made with this basis"):
+                call()
+
+
+def test_undefined_result_of_defined_signatures():
+    """One k-mer each on a single strand: the length-aware threshold of PaSiTL
+    is zero and the result 0/0."""
     a = Signature.from_sequences("ACGT", basis="karlL", k=4, single_strand=True, min_length=0, name="a")
     b = Signature.from_sequences("TTGA", basis="karlL", k=4, single_strand=True, min_length=0, name="b")
-    with pytest.raises(ValueError, match="undefined"):
+    c = Signature.from_sequences(random_genome(1), basis="karlL", k=4, single_strand=True, name="c")
+    assert pygendiscal.distance(a, c, method="PaSiTL") > 0
+    with pytest.raises(ValueError, match="result for 'a' and 'b' is undefined"):
         pygendiscal.distance(a, b, method="PaSiTL")
+    with pytest.raises(ValueError, match="result for 'a' and 'b' is undefined"):
+        pygendiscal.pairwise([a, b, c], method="PaSiTL")
+    with pytest.raises(ValueError, match="result for 'a' and 'b' is undefined"):
+        pygendiscal.pairwise([a, b, c], method="PaSiTL", condensed=True)
+    with pytest.raises(ValueError, match="result for 'b' and 'a' is undefined"):
+        pygendiscal.pairwise([a, c], [c, b], method="PaSiTL", threads=2)
+    with pytest.raises(ValueError, match="result for 'a' and 'b' is undefined"):
+        pygendiscal.distance_pairs([(a, c), (a, b)], method="PaSiTL")

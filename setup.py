@@ -27,8 +27,10 @@ if sys.platform == "win32":
 else:
     # -w: the vendored code is not ours to clean up. No -ffast-math and no
     # OpenMP: results must match GenDisCal's, and its only OpenMP section is
-    # in code this module does not call.
-    compile_args, libraries = ["-O3", "-w"], ["m"]
+    # in code this module does not call. -ffp-contract=off: no fused
+    # multiply-add, which ARM compilers use by default and which rounds
+    # differently, so that every platform computes the same values.
+    compile_args, libraries = ["-O3", "-w", "-ffp-contract=off"], ["m"]
 
 # Build against the stable ABI, so that one wheel serves Python 3.14 and later.
 LIMITED_API = 0x030E0000
