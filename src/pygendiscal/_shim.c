@@ -112,13 +112,13 @@ genosig_t* pgd_from_sequences(const char* const* seqs, const size_t* lens, size_
 
     empty = 0;
     if (basis != PGD_BASIS_GC && basis != PGD_BASIS_LEN && k > 0)
-        empty = !pgd_has_kmer(contigs, kept, k);
+        empty = pgd_has_kmer(contigs, kept, k) ? 0 : PGD_NO_KMER;
 
     sig = genosig_fullgenome(contigs, kept, single_strand, COPYLVL_INTEGRATE);
     sig = pgd_apply_basis(sig, basis, k);
     /* one k-mer in 44 is sampled, so a short sequence may yield no hash */
     if (sig && sig->sigdata && sig->signame == _SIGNAME_HASHLIST
-        && minhash_count((int64_t*)sig->sigdata, sig->siglen) <= 1) empty = 1;
+        && minhash_count((int64_t*)sig->sigdata, sig->siglen) <= 1 && !empty) empty = PGD_NO_HASH;
     if (no_kmer) *no_kmer = empty;
     if (sig && name && pgd_set_name(sig, name)) {
         genosig_free(sig);

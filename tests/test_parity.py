@@ -102,7 +102,7 @@ def test_database_is_identical(gendiscal, genomes, case):
 
 def undefined(signature):
     values = signature.tolist()
-    return any(isinstance(value, float) and math.isnan(value) for value in values)
+    return any(isinstance(value, float) and not math.isfinite(value) for value in values)
 
 
 @pytest.mark.parametrize("case", COMPARISONS + SIMILARITIES, ids=ident)

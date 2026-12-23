@@ -392,3 +392,76 @@ def test_undefined_signature_cannot_be_compared():
         with pytest.raises(ValueError, match="'poor'.*undefined values"):
             call()
     assert pygendiscal.pairwise([good, good], preset="TETRA").tolist() == [[0.0, 0.0], [0.0, 0.0]]
+
+
+def test_genome_without_any_kmer_other_ways_in(tmp_path):
+    for options in ({"preset": "PaSiT4"}, {"preset": "PaSiT4", "single_strand": True}):
+        with pytest.raises(ValueError, match="bases in a row other than N"):
+            Signature.from_sequences(["N" * 3000, "ACGNACGN" * 400], **options)
+    path = tmp_path / "empty.fasta"
+    path.write_text(">a\n" + "N" * 3000 + "\n>b\n" + "ACN" * 1000 + "\n")
+    with pytest.raises(ValueError, match="no signature can be computed for 'empty.fasta'"):
+        Signature.from_file(path, preset="PaSiT6")
+    # with minhash, the message tells the two causes apart
+    with pytest.raises(ValueError, match="21 bases in a row other than N"):
+        Signature.from_sequences("N" * 5000, preset="approxANI")
+    with pytest.raises(ValueError, match="too short to sample"):
+        Signature.from_sequences("ACGTTGCAAC" * 3, preset="approxANI", min_length=0)
+
+
+def test_undefined_signature_in_every_form():
+    good = [Signature.from_sequences(random_genome(i), preset="TETRA", name=f"good{i}") for i in range(3)]
+    poor = Signature.from_sequences("ACGTTGCAAGGCTTAACCGG", preset="TETRA", min_length=0, name="poor")
+    for other in (pickle.loads(pickle.dumps(poor)), pygendiscal.loads(poor.dumps())[0]):
+        for call in (
+            lambda: pygendiscal.pairwise(good + [other], preset="TETRA", condensed=True),
+            lambda: pygendiscal.pairwise(good + [other], preset="TETRA", threads=3),
+            lambda: pygendiscal.pairwise(good, [other], preset="TETRA", threads=2),
+            lambda: pygendiscal.distance_pairs([(g, other) for g in good], preset="TETRA", threads=2),
+        ):
+            with pytest.raises(ValueError, match="'poor'.*undefined values"):
+                call()
+
+
+def stored(signature, values, name):
+    """A copy of a signature holding other values, as if read from a file."""
+    raw = bytearray(signature.dumps())
+    payload = np.asarray(values, dtype=np.asarray(signature).dtype).tobytes()
+    raw[-len(payload):] = payload
+    copy = pygendiscal.loads(bytes(raw))[0]
+    assert copy.tolist() == list(values)
+    return copy
+
+
+def test_stored_signature_with_infinite_values():
+    genome = random_genome(1)
+    karl = Signature.from_sequences(genome, preset="PaSiT4", name="x")
+    values = karl.tolist()
+    values[3] = float("inf")
+    with pytest.raises(ValueError, match="undefined values"):
+        pygendiscal.distance(karl, stored(karl, values, "x"), preset="PaSiT4")
+
+
+def test_undefined_result_of_defined_signatures():
+    """A correlation needs values that vary: GenDisCal computes 0/0."""
+    low = Signature.from_sequences("ACGT" * 1000 + "AAAAAAAA", basis="GC", name="low")
+    high = Signature.from_sequences("ACGT" * 1000 + "GGGGGGGG", basis="GC", name="high")
+    assert pygendiscal.distance(low, high, method="manhattan") > 0
+    for method in ("corr", "rankcorr"):
+        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
+            pygendiscal.distance(low, high, method=method)
+        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
+            pygendiscal.similarity(low, high, method=method)
+        with pytest.raises(ValueError, match="is undefined"):
+            pygendiscal.pairwise([low, high, low], method=method)
+        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
+            pygendiscal.pairwise([low, high, low], method=method, condensed=True)
+        with pytest.raises(ValueError, match="result for 'high' and 'low' is undefined"):
+            pygendiscal.pairwise([low], [high], method=method)
+        with pytest.raises(ValueError, match="result for 'low' and 'high' is undefined"):
+            pygendiscal.distance_pairs([(low, low), (low, high)], method=method)
+    # one k-mer each on a single strand: the length-aware threshold is zero
+    a = Signature.from_sequences("ACGT", basis="karlL", k=4, single_strand=True, min_length=0, name="a")
+    b = Signature.from_sequences("TTGA", basis="karlL", k=4, single_strand=True, min_length=0, name="b")
+    with pytest.raises(ValueError, match="undefined"):
+        pygendiscal.distance(a, b, method="PaSiTL")

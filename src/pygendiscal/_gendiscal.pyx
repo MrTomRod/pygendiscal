@@ -3,6 +3,7 @@
 
 cimport cython
 from cpython.buffer cimport PyBUF_FORMAT, PyBUF_WRITABLE
+from libc.math cimport isnan
 from libc.stdlib cimport calloc, free, malloc
 
 import gzip
@@ -64,6 +65,9 @@ cdef extern from "_shim.h" nogil:
                                   const char* name, size_t* n_kept, size_t* n_invalid,
                                   int* no_kmer)
     int pgd_is_undefined(const genosig_t* sig)
+    cdef enum:
+        PGD_NO_KMER
+        PGD_NO_HASH
     genosig_t* pgd_from_raw(int signame, int sigtype, size_t siglen, const void* data,
                             size_t nbytes, const char* name)
     void pgd_free(genosig_t* sig)
@@ -266,6 +270,22 @@ cdef int _require_defined(Signature sig) except -1:
             f"for basis {sig.basis!r}"
         )
     return 0
+
+
+cdef object _undefined_result(Signature a, Signature b):
+    names = " and ".join("a genome" if s.name is None else repr(s.name) for s in (a, b))
+    return ValueError(
+        f"the result for {names} is undefined (NaN): this method cannot compare their "
+        f"signatures of basis {a.basis!r}, for instance because one of them is constant"
+    )
+
+
+cdef Py_ssize_t _first_nan(const double* values, Py_ssize_t n) noexcept nogil:
+    cdef Py_ssize_t i
+    for i in range(n):
+        if isnan(values[i]):
+            return i
+    return -1
 
 
 cdef object _check_error(int status):
@@ -493,7 +513,7 @@ cdef class Signature:
             )
         if no_kmer:
             pgd_free(sig)
-            if code == PGD_BASIS_MINHASH:
+            if no_kmer == PGD_NO_HASH:
                 reason = f"they are too short to sample a {klen}-mer from"
             else:
                 reason = f"none of them holds {klen} bases in a row other than N"
@@ -798,6 +818,8 @@ cdef double _compare(Signature a, Signature b, object method, object param, obje
         raise _check_error(status)
     with nogil:
         result = pgd_distance(code, similarity, a._sig, b._sig, cparam)
+    if isnan(result):
+        raise _undefined_result(a, b)
     return result
 
 
@@ -1101,6 +1123,21 @@ def pairwise(
     finally:
         free(column_sigs)
         free(row_sigs)
+
+    cdef Py_ssize_t total = n_rows * (n_rows - 1) // 2 if condensed else n_rows * n_columns
+    cdef Py_ssize_t where
+    with nogil:
+        where = _first_nan(out, total)
+    if where >= 0:
+        if condensed:
+            i = 0
+            while where >= n_rows - i - 1:
+                where -= n_rows - i - 1
+                i += 1
+            j = i + 1 + where
+        else:
+            i, j = where // n_columns, where % n_columns
+        raise _undefined_result(<Signature> rows[i], <Signature> columns[j])
     return result
 
 
@@ -1175,6 +1212,10 @@ def distance_pairs(
     finally:
         free(left)
         free(right)
+    with nogil:
+        i = _first_nan(out, n)
+    if i >= 0:
+        raise _undefined_result(<Signature> held[i][0], <Signature> held[i][1])
     return result
 
 

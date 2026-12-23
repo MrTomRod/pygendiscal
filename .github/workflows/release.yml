@@ -59,7 +59,7 @@ jobs:
           path: wheelhouse/*.whl
 
   publish:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.publish }}
     needs: [sdist, wheels]
     runs-on: ubuntu-latest
     environment: pypi

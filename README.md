@@ -173,6 +173,7 @@ output. The handling of unusable input differs on purpose:
 | No k-mer at all: only `N`, or shorter than *k* | a signature of `nan` (of zeros for `freq`) | `ValueError` when the signature is made |
 | Signatures that cannot be compared | prints `-1` | `ValueError` |
 | Precision | six decimals | full double precision |
+| Result that is undefined although the signatures are not (for example the correlation of two `GC` values) | pair left out of the output | `ValueError` |
 | Signature with undefined values (for example z-scores of a tiny or repetitive genome) | pair left out of the output; `rankcorr` prints a meaningless figure, and a genome against itself prints 0 | signature made as GenDisCal makes it; `ValueError` when it is compared |
 
 ### The vendored GenDisCal
