@@ -46,8 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux x86-64, Linux aarch64, macOS arm64
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        # Linux x86-64 and Linux aarch64
+        os: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,10 +59,7 @@ jobs:
           path: wheelhouse/*.whl
 
   publish:
-    # macOS runners are scarce: if that job was cancelled for lack of one,
-    # publish the rest and add its wheel with a manual run later. Never
-    # publish when a build or its tests failed.
-    if: ${{ !cancelled() && needs.sdist.result == 'success' && needs.wheels.result != 'failure' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish }}
     needs: [sdist, wheels]
     runs-on: ubuntu-latest
     environment: pypi

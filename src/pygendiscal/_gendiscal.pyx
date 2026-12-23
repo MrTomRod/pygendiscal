@@ -61,7 +61,9 @@ cdef extern from "_shim.h" nogil:
 
     genosig_t* pgd_from_sequences(const char* const* seqs, const size_t* lens, size_t n,
                                   size_t minlen, int single_strand, int basis, size_t k,
-                                  const char* name, size_t* n_kept, size_t* n_invalid)
+                                  const char* name, size_t* n_kept, size_t* n_invalid,
+                                  int* no_kmer)
+    int pgd_is_undefined(const genosig_t* sig)
     genosig_t* pgd_from_raw(int signame, int sigtype, size_t siglen, const void* data,
                             size_t nbytes, const char* name)
     void pgd_free(genosig_t* sig)
@@ -256,6 +258,16 @@ def _resolve_method_name(method, param, preset):
     return code, param, method
 
 
+cdef int _require_defined(Signature sig) except -1:
+    if sig._undefined:
+        raise ValueError(
+            f"cannot compare the signature of {'a genome' if sig.name is None else repr(sig.name)}: "
+            f"it holds undefined values (NaN), the genome being too short or too repetitive "
+            f"for basis {sig.basis!r}"
+        )
+    return 0
+
+
 cdef object _check_error(int status):
     if status == PGD_ERR_EMPTY:
         return ValueError("cannot compare an empty signature")
@@ -337,6 +349,7 @@ cdef class Signature:
     cdef genosig_t* _sig
     cdef Py_ssize_t _shape
     cdef Py_ssize_t _itemsize
+    cdef bint _undefined
 
     def __cinit__(self):
         self._sig = NULL
@@ -356,6 +369,7 @@ cdef class Signature:
         self._sig = sig
         self._shape = <Py_ssize_t> pgd_siglen(sig)
         self._itemsize = _ITEMSIZE_OF_SIGTYPE.get(sigtype, 1)
+        self._undefined = pgd_is_undefined(sig)
         return self
 
     @staticmethod
@@ -396,8 +410,9 @@ cdef class Signature:
 
         Raises:
             `ValueError`: When a sequence is invalid (see ``invalid``), or
-                when nothing is left to compute a signature from, for
-                instance because no sequence is long enough.
+                when nothing is left to compute a signature from: no sequence
+                is long enough, or those that are hold no k-mer at all
+                (only ``N``, or fewer than ``k`` bases in a row).
         """
         cdef int code
         cdef size_t klen
@@ -410,6 +425,7 @@ cdef class Signature:
         cdef size_t n, i
         cdef size_t kept = 0
         cdef size_t bad = 0
+        cdef int no_kmer = 0
         cdef genosig_t* sig
 
         code, klen = _resolve_basis(basis, k, preset)
@@ -448,7 +464,7 @@ cdef class Signature:
             with nogil:
                 sig = pgd_from_sequences(
                     seqs, lens, n, min_length, single_strand, code, klen,
-                    cname_ptr, &kept, &bad,
+                    cname_ptr, &kept, &bad, &no_kmer,
                 )
         finally:
             free(seqs)
@@ -474,6 +490,16 @@ cdef class Signature:
             raise ValueError(
                 f"no signature can be computed for {source}: of {n} sequence(s), "
                 f"{kept} are at least {min_length} long and {bad} of those are invalid"
+            )
+        if no_kmer:
+            pgd_free(sig)
+            if code == PGD_BASIS_MINHASH:
+                reason = f"they are too short to sample a {klen}-mer from"
+            else:
+                reason = f"none of them holds {klen} bases in a row other than N"
+            raise ValueError(
+                f"no signature can be computed for {source}: of the {kept - bad} "
+                f"sequence(s) used, {reason}"
             )
         return Signature._wrap(sig)
 
@@ -765,6 +791,8 @@ cdef double _compare(Signature a, Signature b, object method, object param, obje
     cdef int status
     cdef double result
     code, cparam = _resolve_method(method, param, preset, similarity)
+    _require_defined(a)
+    _require_defined(b)
     status = pgd_check(code, a._sig, b._sig)
     if status != PGD_OK:
         raise _check_error(status)
@@ -798,7 +826,9 @@ def distance(
 
     Raises:
         `ValueError`: When the signatures cannot be compared with each other
-            or by this method, where GenDisCal would report -1.
+            or by this method, where GenDisCal would report -1, or when one
+            of them holds undefined values (NaN), which happens with genomes
+            too short or too repetitive for the basis.
     """
     return _compare(a, b, method, param, preset, False)
 
@@ -1025,6 +1055,7 @@ def pairwise(
     # every signature must be comparable with the first one; being
     # comparable is transitive, so this covers every pair
     for item in columns + ([] if symmetric else rows):
+        _require_defined(<Signature> item)
         status = pgd_check(code, (<Signature> columns[0])._sig, (<Signature> item)._sig)
         if status != PGD_OK:
             raise _check_error(status)
@@ -1110,6 +1141,8 @@ def distance_pairs(
         a, b = pair
         if not isinstance(a, Signature) or not isinstance(b, Signature):
             raise TypeError("pairs must hold Signature objects")
+        _require_defined(<Signature> a)
+        _require_defined(<Signature> b)
         status = pgd_check(code, (<Signature> a)._sig, (<Signature> b)._sig)
         if status != PGD_OK:
             raise _check_error(status)

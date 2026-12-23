@@ -170,9 +170,10 @@ output. The handling of unusable input differs on purpose:
 | A contig holds anything but `ACGTUN` (IUPAC codes included) | drops the whole contig, a warning at most | `ValueError`; `invalid="warn"` or `"ignore"` drops the contig as GenDisCal does |
 | Contigs under 2000 bp | dropped (`--filtershort`) | dropped too, same default: set `min_length` to change it |
 | No usable sequence | exits successfully, prints `-1` | `ValueError` |
+| No k-mer at all: only `N`, or shorter than *k* | a signature of `nan` (of zeros for `freq`) | `ValueError` when the signature is made |
 | Signatures that cannot be compared | prints `-1` | `ValueError` |
 | Precision | six decimals | full double precision |
-| Undefined result (for example z-scores of a tiny genome) | pair left out of the output | `nan` |
+| Signature with undefined values (for example z-scores of a tiny or repetitive genome) | pair left out of the output; `rankcorr` prints a meaningless figure, and a genome against itself prints 0 | signature made as GenDisCal makes it; `ValueError` when it is compared |
 
 ### The vendored GenDisCal
 

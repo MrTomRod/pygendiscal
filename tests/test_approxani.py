@@ -131,11 +131,24 @@ def test_no_shared_hash_is_the_end_of_the_scale():
     assert pygendiscal.distance(a, sketch(random_sequence(400_000, 2)), preset="approxANI") == 1
 
 
+def empty_sketch():
+    """A stored signature without hashes, as version 0.2.0 could produce."""
+    signature = sketch(random_sequence(60_000, 1))
+    values = [0] + [PADDING] * 2999
+    raw = bytearray(signature.dumps())
+    payload = b"".join(v.to_bytes(8, "little", signed=True) for v in values)
+    raw[-len(payload):] = payload
+    return pygendiscal.loads(bytes(raw))[0]
+
+
 def test_signature_without_hashes():
-    empty = sketch("ACGT" * 4)             # shorter than one 21-mer
+    for sequence in ("ACGT" * 4, "N" * 5000, "ACGTTGCAAC" * 3):   # the last one: 21-mers, none sampled
+        with pytest.raises(ValueError, match="no signature can be computed"):
+            sketch(sequence)
+    empty = empty_sketch()
     assert hashes(empty) == []
     other = sketch(random_sequence(60_000, 1))
-    for a, b in ((empty, other), (other, empty), (empty, sketch("ACGT" * 4))):
+    for a, b in ((empty, other), (other, empty), (empty, empty_sketch())):
         with pytest.raises(ValueError, match="empty signature"):
             pygendiscal.distance(a, b, preset="approxANI")
     with pytest.raises(ValueError, match="empty signature"):
@@ -210,7 +223,7 @@ def test_binomial_end_points():
     assert pygendiscal.distance(a, other, preset="approxANI-binomial") == 1
     assert pygendiscal.similarity(a, other, preset="approxANI-binomial") == 0
     with pytest.raises(ValueError, match="empty signature"):
-        pygendiscal.distance(a, sketch("ACGT" * 4), preset="approxANI-binomial")
+        pygendiscal.distance(a, empty_sketch(), preset="approxANI-binomial")
     karl = Signature.from_sequences(genome, preset="PaSiT4", min_length=0)
     with pytest.raises(ValueError):
         pygendiscal.distance(karl, karl, method="approxANI-binomial")

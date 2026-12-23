@@ -67,11 +67,19 @@ typedef struct genosig_t genosig_t;
  * receives the number of sequences that passed the filter and ``n_invalid``
  * how many of those GenDisCal rejected (anything but ACGTUN, either case);
  * rejected sequences count as empty, as they do in GenDisCal.
- * Returns NULL if memory ran out.
+ * Returns NULL if memory ran out. *no_kmer is set when the basis counts k-mers
+ * and the sequences do not contain a single one (k bases in a row other than
+ * N), or when a minhash signature ends up without any hash.
  */
 genosig_t* pgd_from_sequences(const char* const* seqs, const size_t* lens, size_t n,
                               size_t minlen, int single_strand, int basis, size_t k,
-                              const char* name, size_t* n_kept, size_t* n_invalid);
+                              const char* name, size_t* n_kept, size_t* n_invalid,
+                              int* no_kmer);
+
+/* Whether a signature holds values that are not finite. Such a signature comes
+ * from a genome too short or too repetitive for its basis, and every distance
+ * computed from it is NaN. */
+int pgd_is_undefined(const genosig_t* sig);
 
 /* Build a signature from its raw values (used for loading and unpickling). */
 genosig_t* pgd_from_raw(int signame, int sigtype, size_t siglen, const void* data,

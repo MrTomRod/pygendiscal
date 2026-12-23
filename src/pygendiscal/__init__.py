@@ -28,7 +28,7 @@ from ._gendiscal import (
     similarity,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 #: The version of the GenDisCal sources this package is built from.
 __gendiscal_version__ = "1.3.1"
 #: The commit of those sources: version 1.3.1 with the fixes proposed in

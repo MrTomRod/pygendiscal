@@ -100,6 +100,11 @@ def test_database_is_identical(gendiscal, genomes, case):
     assert pygendiscal.dumps(signatures(genomes, **options)) == expected
 
 
+def undefined(signature):
+    values = signature.tolist()
+    return any(isinstance(value, float) and math.isnan(value) for value in values)
+
+
 @pytest.mark.parametrize("case", COMPARISONS + SIMILARITIES, ids=ident)
 def test_distances_are_identical(gendiscal, genomes, case):
     options, method, cli_options = case
@@ -111,16 +116,22 @@ def test_distances_are_identical(gendiscal, genomes, case):
     for a in sigs:
         for b in sigs:
             reported = expected.get((a.name, b.name), expected.get((b.name, a.name)))
-            ours = compare(a, b, **method)
-            if reported is None:
-                # GenDisCal leaves undefined results out of its output; the
-                # tiny messy genome has no defined z-scores
-                assert math.isnan(ours)
+            if undefined(a) or undefined(b):
+                # the tiny messy genome has no defined z-scores. GenDisCal leaves
+                # undefined results out of its output, with two exceptions: a
+                # genome compared with itself, where it does not look at the
+                # values, and rank correlation, where ranking the NaN values
+                # like numbers yields a figure that means nothing
+                ranked = method.get("method") in ("rankcorr", "spearman")
+                assert reported is None or a.name == b.name or ranked
+                with pytest.raises(ValueError, match="undefined values"):
+                    compare(a, b, **method)
             else:
+                ours = compare(a, b, **method)
                 # the program prints six decimals
                 assert round(ours, 6) == pytest.approx(reported, abs=1e-9)
                 checked += 1
-    assert checked >= 5
+    assert checked >= 4
 
 
 def test_comparing_leaves_signatures_alone(genomes):

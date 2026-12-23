@@ -345,3 +345,50 @@ def test_versions():
     assert pygendiscal.__version__
     assert set(pygendiscal.PRESETS) == {"PaSiT4", "PaSiT6", "TETRA", "approxANI", "approxANI-binomial"}
     assert pygendiscal.PRESETS["PaSiT4"] == ("karl", 4, "PaSiT", 0.02)
+
+
+# --- genomes without a usable signature ---------------------------------------
+
+COUNTING = [{"preset": "PaSiT4"}, {"preset": "PaSiT6"}, {"preset": "TETRA"}, {"basis": "freq", "k": 4},
+            {"basis": "karlL", "k": 4}, {"basis": "mmzinf", "k": 4}]
+
+
+@pytest.mark.parametrize("options", COUNTING, ids=str)
+@pytest.mark.parametrize("sequences", [["N" * 5000], ["N" * 5000 + "ACG"], ["ACG"], ["ACNGTNACN" * 500, "NNNN"]],
+                         ids=["all N", "N and 3 bases", "3 bases", "N every third base"])
+def test_genome_without_any_kmer(options, sequences):
+    """GenDisCal computes a signature of NaN (or of zeros) for these."""
+    with pytest.raises(ValueError, match="no signature can be computed.*bases in a row other than N"):
+        Signature.from_sequences(sequences, min_length=0, **options)
+
+
+def test_one_kmer_is_enough_for_a_signature():
+    for options, k in (({"preset": "PaSiT4"}, 4), ({"preset": "PaSiT6"}, 6), ({"basis": "freq", "k": 4}, 4)):
+        signature = Signature.from_sequences(["N" * 100 + "ACGTAC"[:k] + "N" * 100], min_length=0, **options)
+        assert np.isfinite(np.asarray(signature)).all()
+    # GC and len do not count k-mers
+    assert Signature.from_sequences("N" * 50, basis="len", min_length=0).tolist() == [50.0]
+    assert Signature.from_sequences("N" * 50, basis="GC", min_length=0).tolist() == [0.0]
+
+
+def test_undefined_signature_cannot_be_compared():
+    """z-scores need more than a handful of k-mers: GenDisCal stores NaN, and
+    reports nothing for such a genome. The signature is kept as GenDisCal makes
+    it, but comparing it is an error instead of NaN."""
+    good = Signature.from_sequences(random_genome(1), preset="TETRA", name="good")
+    poor = Signature.from_sequences("ACGTTGCAAGGCTTAACCGG", preset="TETRA", min_length=0, name="poor")
+    assert np.isnan(np.asarray(poor)).any()
+    assert pygendiscal.loads(poor.dumps())[0].tobytes() == poor.tobytes()
+    for call in (
+        lambda: pygendiscal.distance(good, poor, preset="TETRA"),
+        lambda: pygendiscal.distance(poor, good, preset="TETRA"),
+        lambda: pygendiscal.similarity(good, poor, preset="TETRA"),
+        lambda: pygendiscal.distance(poor, poor, preset="TETRA"),
+        lambda: pygendiscal.pairwise([good, poor], preset="TETRA"),
+        lambda: pygendiscal.pairwise([good], [poor], preset="TETRA"),
+        lambda: pygendiscal.distance_pairs([(good, good), (good, poor)], preset="TETRA"),
+        lambda: pygendiscal.distance(good, pygendiscal.loads(poor.dumps())[0], preset="TETRA"),
+    ):
+        with pytest.raises(ValueError, match="'poor'.*undefined values"):
+            call()
+    assert pygendiscal.pairwise([good, good], preset="TETRA").tolist() == [[0.0, 0.0], [0.0, 0.0]]
