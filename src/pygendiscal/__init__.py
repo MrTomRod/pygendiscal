@@ -28,12 +28,13 @@ from ._gendiscal import (
     similarity,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 #: The version of the GenDisCal sources this package is built from.
 __gendiscal_version__ = "1.3.1"
 #: The commit of those sources: version 1.3.1 with the fixes proposed in
-#: https://github.com/LM-UGent/GenDisCal/pull/3
-__gendiscal_commit__ = "6050dfc0bca48785cce505ef62216b73fbe64462"
+#: https://github.com/LM-UGent/GenDisCal/pull/3 and /pull/4, and the
+#: approxANI-binomial preset proposed in /pull/5
+__gendiscal_commit__ = "920b5e492fd14a3bee7f8fd3366fecc8e8b54da4"
 
 __all__ = [
     "DEFAULT_MIN_LENGTH",

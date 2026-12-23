@@ -35,6 +35,7 @@ cdef extern from "_shim.h" nogil:
         PGD_METHOD_PEARSON
         PGD_METHOD_SPEARMAN
         PGD_METHOD_APPROXANI
+        PGD_METHOD_APPROXANI_BINOMIAL
 
         PGD_SIGTYPE_I32
         PGD_SIGTYPE_I64
@@ -102,6 +103,7 @@ PRESETS = {
     "PaSiT6": Preset("karl", 6, "PaSiT", 0.02),
     "TETRA": Preset("exp", 4, "corr", None),
     "approxANI": Preset("minhash", 21, "approxANI", 21.0),
+    "approxANI-binomial": Preset("minhash", 21, "approxANI-binomial", 21.0),
 }
 
 # basis name -> (code, takes k, default k)
@@ -135,6 +137,7 @@ _METHODS = {
     "rankcorr": (PGD_METHOD_SPEARMAN, None, 0.0),
     "spearman": (PGD_METHOD_SPEARMAN, None, 0.0),
     "approxANI": (PGD_METHOD_APPROXANI, 21.0, None),
+    "approxANI-binomial": (PGD_METHOD_APPROXANI_BINOMIAL, 21.0, None),
 }
 
 _BASIS_OF_SIGNAME = {
@@ -174,7 +177,9 @@ class InvalidSequenceWarning(UserWarning):
 
 _INVALID_POLICIES = ("error", "warn", "ignore")
 # the methods whose result GenDisCal can also express as a similarity
-_SIMILARITY_METHODS = (PGD_METHOD_PEARSON, PGD_METHOD_SPEARMAN, PGD_METHOD_APPROXANI)
+_SIMILARITY_METHODS = (
+    PGD_METHOD_PEARSON, PGD_METHOD_SPEARMAN, PGD_METHOD_APPROXANI, PGD_METHOD_APPROXANI_BINOMIAL,
+)
 
 
 def _resolve_basis(basis, k, preset):
@@ -219,7 +224,7 @@ def _resolve_method(method, param, preset, similarity=False):
         raise ValueError(
             f"method {method!r} yields a distance with no similarity counterpart "
             "(in particular, a PaSiT distance is not 1 - ANI); similarities exist "
-            "for 'corr', 'rankcorr' and 'approxANI'"
+            "for 'corr', 'rankcorr', 'approxANI' and 'approxANI-binomial'"
         )
     return code, param
 
@@ -745,8 +750,8 @@ _METHOD_ARGUMENTS = """method (`str`): The method, named as in GenDisCal: ``"PaS
             default, also ``"SVC"`` or ``"satman"``), ``"PaSiTL"``,
             ``"sateucl"``, ``"hamming"``, ``"manhattan"`` (``"AMD"``,
             ``"reldist"``), ``"euclid"`` (``"ED"``), ``"corr"``
-            (``"pearson"``), ``"rankcorr"`` (``"spearman"``) or
-            ``"approxANI"``.
+            (``"pearson"``), ``"rankcorr"`` (``"spearman"``), ``"approxANI"``
+            or ``"approxANI-binomial"``.
         param (`float`): The parameter of the method: the threshold of
             ``PaSiT``, ``PaSiTL`` and ``sateucl`` (0.02 by default) or the
             k-mer length of ``approxANI`` (21 by default).
@@ -788,7 +793,8 @@ def distance(
         Most methods are bounded by 1.
 
     A distance is specific to its method. In particular a PaSiT distance is
-    not ``1 - ANI``; only ``approxANI`` estimates that.
+    not ``1 - ANI``; only ``approxANI`` and ``approxANI-binomial`` estimate
+    that, the second without the bias of the first for diverged genomes.
 
     Raises:
         `ValueError`: When the signatures cannot be compared with each other
@@ -810,7 +816,7 @@ def similarity(
     This is what GenDisCal reports with ``--common_format``: the correlation
     coefficient itself, from 1 down to -1, for ``corr`` and ``rankcorr``, and
     the estimated average nucleotide identity in percent, from 100 down to 0,
-    for ``approxANI``.
+    for ``approxANI`` and ``approxANI-binomial``.
 
     Arguments:
         a (`Signature`), b (`Signature`): The signatures to compare.

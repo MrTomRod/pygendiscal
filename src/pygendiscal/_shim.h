@@ -33,7 +33,8 @@ typedef struct genosig_t genosig_t;
 #define PGD_METHOD_PEARSON      5
 #define PGD_METHOD_SPEARMAN     6
 #define PGD_METHOD_APPROXANI    7
-#define PGD_METHOD_MAX          8
+#define PGD_METHOD_APPROXANI_BINOMIAL 8
+#define PGD_METHOD_MAX          9
 
 /* values of ``sigtype`` and ``signame`` that the Python layer deals with */
 #define PGD_SIGTYPE_I32     2

@@ -148,9 +148,13 @@ int pgd_check(int method, const genosig_t* a, const genosig_t* b) {
     if (method < 0 || method >= PGD_METHOD_MAX) return PGD_ERR_METHOD;
     if (!a->sigdata || !b->sigdata || a->siglen == 0 || b->siglen == 0) return PGD_ERR_EMPTY;
     if (a->sigtype != b->sigtype || a->signame != b->signame) return PGD_ERR_KIND;
-    if (method == PGD_METHOD_APPROXANI) {
+    if (method == PGD_METHOD_APPROXANI || method == PGD_METHOD_APPROXANI_BINOMIAL) {
         /* sorted hash lists: the lengths are allowed to differ */
         if (a->sigtype != _SIGTYPE_I64 || a->signame != _SIGNAME_HASHLIST) return PGD_ERR_METHOD;
+        /* element 0 is the number of sampled k-mers; a genome too short to
+           yield a single hash leaves only padding behind it */
+        if (minhash_count((int64_t*)a->sigdata, a->siglen) <= 1) return PGD_ERR_EMPTY;
+        if (minhash_count((int64_t*)b->sigdata, b->siglen) <= 1) return PGD_ERR_EMPTY;
         return PGD_OK;
     }
     if (a->sigtype != _SIGTYPE_DBL) return PGD_ERR_METHOD;
@@ -170,6 +174,8 @@ static genosig_df pgd_method_function(int method, int common_format) {
         case PGD_METHOD_PEARSON: return common_format ? genodist_pearscorr_unbound : genodist_pearscorr;
         case PGD_METHOD_SPEARMAN: return common_format ? genodist_rankcorr_unbound : genodist_rankcorr;
         case PGD_METHOD_APPROXANI: return common_format ? genodist_approxANI_unbound : genodist_approxANI;
+        case PGD_METHOD_APPROXANI_BINOMIAL:
+            return common_format ? genodist_approxANI_binomial_unbound : genodist_approxANI_binomial;
         default: return NULL;
     }
 }

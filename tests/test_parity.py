@@ -32,6 +32,7 @@ BASES = [
     ({"preset": "PaSiT6"}, ["-p", "PaSiT6"]),
     ({"preset": "TETRA"}, ["-p", "TETRA"]),
     ({"preset": "approxANI"}, ["-p", "approxANI"]),
+    ({"preset": "approxANI-binomial"}, ["-p", "approxANI-binomial"]),
 ]
 
 # (arguments of Signature.from_file, arguments of distance, GenDisCal options)
@@ -40,6 +41,7 @@ COMPARISONS = [
     ({"preset": "PaSiT6"}, {"preset": "PaSiT6"}, ["-p", "PaSiT6"]),
     ({"preset": "TETRA"}, {"preset": "TETRA"}, ["-p", "TETRA"]),
     ({"preset": "approxANI"}, {"preset": "approxANI"}, ["-p", "approxANI"]),
+    ({"preset": "approxANI-binomial"}, {"preset": "approxANI-binomial"}, ["-p", "approxANI-binomial"]),
     ({}, {}, []),
     ({"basis": "karl", "k": 5}, {"method": "PaSiT", "param": 0.05}, ["-b", "karl", "5", "-m", "PaSiT", "0.05"]),
     ({"basis": "karl", "k": 4}, {"method": "SVC"}, ["-b", "karl", "4", "-m", "SVC"]),
@@ -53,12 +55,15 @@ COMPARISONS = [
     ({"basis": "exp", "k": 4}, {"method": "rankcorr"}, ["-b", "exp", "4", "-m", "rankcorr"]),
     ({"basis": "mmzinf", "k": 5}, {"method": "pearson"}, ["-b", "mmzinf", "5", "-m", "pearson"]),
     ({"basis": "minhash", "k": 17}, {"method": "approxANI", "param": 17}, ["-b", "minhash", "17", "-m", "approxANI", "17"]),
+    ({"basis": "minhash", "k": 17}, {"method": "approxANI-binomial", "param": 17},
+     ["-b", "minhash", "17", "-m", "approxANI-binomial", "17"]),
 ]
 
 # the methods GenDisCal can report as a similarity with --common_format
 SIMILARITIES = [
     ({"preset": "TETRA"}, {"preset": "TETRA"}, ["-p", "TETRA", "--common_format"]),
     ({"preset": "approxANI"}, {"preset": "approxANI"}, ["-p", "approxANI", "--common_format"]),
+    ({"preset": "approxANI-binomial"}, {"preset": "approxANI-binomial"}, ["-p", "approxANI-binomial", "--common_format"]),
     ({"basis": "freq", "k": 4}, {"method": "rankcorr"}, ["-b", "freq", "4", "-m", "rankcorr", "--common_format"]),
 ]
 

@@ -7,9 +7,9 @@ DEFAULT_MIN_LENGTH: int
 Basis = Literal["karl", "karlL", "freq", "exp", "mmzinf", "minhash", "GC", "len"]
 Method = Literal[
     "PaSiT", "SVC", "satman", "PaSiTL", "sateucl", "hamming", "manhattan", "AMD",
-    "reldist", "euclid", "ED", "corr", "pearson", "rankcorr", "spearman", "approxANI",
+    "reldist", "euclid", "ED", "corr", "pearson", "rankcorr", "spearman", "approxANI", "approxANI-binomial",
 ]
-PresetName = Literal["PaSiT4", "PaSiT6", "TETRA", "approxANI"]
+PresetName = Literal["PaSiT4", "PaSiT6", "TETRA", "approxANI", "approxANI-binomial"]
 InvalidPolicy = Literal["error", "warn", "ignore"]
 Sequence = Union[str, bytes, bytearray, memoryview]
 Path = Union[str, bytes, "os.PathLike[str]", "os.PathLike[bytes]"]

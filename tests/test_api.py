@@ -343,5 +343,5 @@ def test_versions():
     assert pygendiscal.__gendiscal_version__ == "1.3.1"
     assert len(pygendiscal.__gendiscal_commit__) == 40
     assert pygendiscal.__version__
-    assert set(pygendiscal.PRESETS) == {"PaSiT4", "PaSiT6", "TETRA", "approxANI"}
+    assert set(pygendiscal.PRESETS) == {"PaSiT4", "PaSiT6", "TETRA", "approxANI", "approxANI-binomial"}
     assert pygendiscal.PRESETS["PaSiT4"] == ("karl", 4, "PaSiT", 0.02)
